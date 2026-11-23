@@ -84,6 +84,18 @@ mark{background:light-dark(#fbd8de,#5b2330);color:inherit;border-radius:2px;padd
 .verse{font:400 17px/1.6 var(--serif);border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin:8px 0}
 .verse sup{font:600 11px var(--sans);color:var(--acc);margin-right:4px}
 .filters[hidden]{display:none}
+.ai{margin:30px 0 6px;border:1px solid var(--rule);border-radius:12px;padding:18px 22px 16px;background:var(--pan)}
+.ai-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
+.ai-h h3{margin:0}
+.ai h4{font:600 15.5px/1.35 var(--sans);margin:18px 0 4px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ai p{margin:0 0 6px;max-width:72ch}
+.ai-ov{font:400 18.5px/1.5 var(--serif);margin-bottom:10px!important}
+.ai-out{list-style:none;margin:4px 0 2px;padding:0}
+.ai-out li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid var(--rule)}
+.ai .ts{font:600 13.5px var(--sans);font-variant-numeric:tabular-nums;text-decoration:none;white-space:nowrap}
+.ai .ts:hover{text-decoration:underline}
+.ai-app{margin:4px 0 0;padding-left:20px}.ai-app li{margin:5px 0;max-width:72ch}
+.ai .refs{margin-top:6px}
 .qjump{margin:2px 0 4px}
 .qsec{margin:34px 0 0;scroll-margin-top:16px}
 .qsec h3{font-size:21px;margin:0;padding-bottom:10px;border-bottom:1.5px solid var(--ink)}
@@ -389,6 +401,22 @@ function index(){
 }
 
 /* ----- topics ----- */
+/* ----- AI summary on a sermon page (summaries/<id>.json, bundled by the builder) ----- */
+function aiPanel(s){
+  const a=s.ai;if(!a||!a.intro||!a.conclusion)return "";
+  const at=t=>`<a class="ts" href="${esc(yt(s,t||0))}" target="_blank" rel="noopener" title="Play this part on YouTube">▶ ${ts(t||0)}</a>`;
+  const ref=r=>{const p=parseRef(String(r));return p&&p.ch?`<button class="chip" type="button" data-chap="${p.bi}.${p.ch}"${p.v?` data-v="${p.v}"`:""}>${esc(refStr(p.bi,p.ch,p.v,p.ve))}</button>`:`<span class="chip">${esc(r)}</span>`};
+  const pts=a.points||[];
+  const outline=[["Introduction",a.intro.t],...pts.map((p,i)=>[`${i+1}. ${p.title}`,p.t]),["Conclusion",a.conclusion.t]];
+  return `<section class="ai" aria-label="AI summary"><div class="ai-h"><h3>AI summary</h3><span class="k">Written by AI from the transcript. It may contain mistakes; the sermon itself is the authority.</span></div>
+  <p class="ai-ov">${esc(a.overview)}</p>
+  <h4>Outline</h4><ol class="ai-out">${outline.map(([l,t])=>`<li>${at(t)}<span>${esc(l)}</span></li>`).join("")}</ol>
+  <h4>Introduction ${at(a.intro.t)}</h4><p>${esc(a.intro.summary)}</p>${(a.intro.scripture||[]).length?`<div class="refs">${a.intro.scripture.map(ref).join("")}</div>`:""}
+  ${pts.map((p,i)=>`<h4>${i+1}. ${esc(p.title)} ${at(p.t)}</h4><p>${esc(p.summary)}</p>${(p.scripture||[]).length?`<div class="refs">${p.scripture.map(ref).join("")}</div>`:""}`).join("")}
+  <h4>Conclusion ${at(a.conclusion.t)}</h4><p>${esc(a.conclusion.summary)}</p>${(a.conclusion.scripture||[]).length?`<div class="refs">${a.conclusion.scripture.map(ref).join("")}</div>`:""}
+  ${(a.application||[]).length?`<h4>Personal application</h4><ul class="ai-app">${a.application.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+  </section>`;
+}
 /* ----- quotes (quotes.json, bundled by the builder) ----- */
 function quotes(){
   const Q=DATA.quotes,secs=(Q&&Q.sections||[]).filter(x=>x.quotes&&x.quotes.length);
@@ -432,6 +460,7 @@ function sermonDetail(s){
   <div class="dhead"><div><h2>${esc(s.title)}</h2><p class="sub" style="margin:0">${esc(s.date)}${s.service?", "+esc(s.service):""}${s.series?", series: "+esc(s.series):""}${s.text?`. Text: <b>${esc(s.text)}</b>`:""}</p></div></div>
   <div class="links">${s.yt?`<a href="https://www.youtube.com/watch?v=${encodeURIComponent(s.yt)}" target="_blank" rel="noopener">Watch on YouTube</a>`:""}${s.audio?`<a href="${esc(s.audio)}" target="_blank" rel="noopener">MP3 audio</a>`:""}${s.page?`<a href="${esc(s.page)}" target="_blank" rel="noopener">Church page</a>`:""}</div>
   <div class="figs"><div><b>${ts(s.dur||0)}</b><span>length</span></div><div><b>${fmt(s.words||0)}</b><span>words</span></div><div><b>${refs.length}</b><span>references</span></div><div><b>${new Set(refs.map(r=>r[1]+"."+r[2])).size}</b><span>chapters</span></div></div>
+  ${aiPanel(s)}
   <div class="two" style="margin-top:0"><div class="panel"><h3>Scripture in this sermon</h3>${[...uniq].map(([k,r])=>`<button class="chip" type="button" data-chap="${r[1]}.${r[2]}" ${r[3]?`data-v="${r[3]}"`:""}>${esc(k)} <small>${KLABEL[r[5]]}</small></button>`).join("")||'<p class="sub">No references found.</p>'}</div>
   <div class="panel"><h3>Topics</h3>${bars(cats.map(c=>({label:c[0],n:c[1],val:c[1].toFixed(1)+" per 1k words",attr:`data-topic="${esc(c[0])}"`})),cats[0]?cats[0][1]:1,"12.5em")}</div></div>
   <div class="panel" style="margin-top:34px"><h3>Transcript</h3>
