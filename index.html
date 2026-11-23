@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IBCA Sermon Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: calm, exact, built for looking things up
+   IDEA a study Bible's back matter: leather cover, thin white pages, a scripture index and a reading chart
+   PICTURE the whole Bible as 1,189 chapter cells, inked where the pastor preached or cited them
+   COLOUR white Bible paper, near-black ink, burgundy leather cover band, ribbon-red heat for marked chapters
+   TYPE Spectral for titles and scripture, Inter for the working parts
+   LAYOUT laptop: finding + figures, then OT map left / NT map + section bars right; phone: one column, map rows of 25 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131112);--ink:light-dark(#1b1718,#efebe9);--mut:light-dark(#655d5a,#aca4a1);--rule:light-dark(#e7e1de,#302a2b);--pan:light-dark(#f8f5f3,#1d191a);--cover:#2c1519;--cover2:#3a1d22;--cink:#f6eeea;--cmut:#cdb7b3;--acc:light-dark(#a3142d,#ff8a9c);--h0:light-dark(#eeebe9,#2a2526);--h1:light-dark(#f0a9b5,#6e2534);--h2:light-dark(#df7488,#8a2639);--h3:light-dark(#c4405a,#b9304c);--h4:light-dark(#9c1a35,#e4607a);--h5:light-dark(#5f0819,#ffadb9);--bar:light-dark(#ac1f3b,#e55f79);--serif:"Spectral",Georgia,"Times New Roman",serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+a{color:var(--acc)}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--cover);color:var(--cink)}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;padding-block:22px 6px}
+h1{font:600 clamp(30px,4.4vw,46px)/1.05 var(--serif);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.who{color:var(--cmut);margin:6px 0 0;font-size:15px}
+.note{color:var(--cmut);font-size:14px;margin:4px 0 0}
+.databtn{background:transparent;border:1px solid #6d4148;color:var(--cink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+.databtn:hover{background:var(--cover2)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
+nav a{flex:none;color:var(--cmut);text-decoration:none;padding:12px 14px 13px;border-radius:8px 8px 0 0;font-weight:500;min-height:44px}
+nav a:hover{color:var(--cink)}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:14px;border-bottom:1px solid var(--rule)}
+.filters label{font-size:14px;color:var(--mut);display:flex;gap:6px;align-items:center}
+select,.field{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;min-height:40px;font-size:15px;max-width:240px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds label{border:1px solid var(--rule);border-radius:99px;padding:5px 11px 5px 8px;cursor:pointer;color:var(--ink);font-size:13.5px;min-height:34px}
+.kinds input{accent-color:var(--acc);margin:0}
+main{padding-block:22px 60px}
+h2{font:600 clamp(24px,3vw,32px)/1.12 var(--serif);letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+h3{font:600 20px/1.2 var(--serif);margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin:18px 0 26px}
+.figs div{background:var(--bg);padding:12px 14px}
+.figs b{display:block;font:600 clamp(24px,2.6vw,30px)/1.1 var(--serif);white-space:nowrap}
+.figs span{font-size:13.5px;color:var(--mut)}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}
+.test{font:600 13px/1 var(--sans);color:var(--mut);margin:0 0 8px}
+.bk{display:grid;grid-template-columns:4.2em minmax(0,1fr);align-items:start;gap:8px;margin-bottom:3px}
+.bk>span{font-size:12.5px;line-height:10px;color:var(--mut);white-space:nowrap;text-align:right;cursor:default}
+.cells{display:grid;grid-template-columns:repeat(var(--cols,50),minmax(0,1fr));gap:2px;max-width:560px}
+.cells b{height:10px;border-radius:2px;background:var(--h0);cursor:pointer}
+.cells b:hover,.cells b.sel{outline:2px solid var(--ink);outline-offset:1px}
+.h1{background:var(--h1)!important}.h2{background:var(--h2)!important}.h3{background:var(--h3)!important}.h4{background:var(--h4)!important}.h5{background:var(--h5)!important}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;color:var(--mut);margin:14px 0 22px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;display:none}
+.rows{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:var(--lw,8.5em) minmax(0,1fr) var(--vw,11.5em);gap:10px;align-items:center;font-size:14.5px;background:none;border:0;padding:2px 0;text-align:left;cursor:pointer;width:100%}
+.row:hover .lab{color:var(--acc)}
+.lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:10px;background:var(--h0);border-radius:2px}
+.track i{display:block;height:100%;background:var(--bar);border-radius:2px;min-width:3px}
+.val{font-variant-numeric:tabular-nums;color:var(--mut);font-size:13.5px;white-space:nowrap;text-align:right}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:34px}
+.panel{border-top:2px solid var(--ink);padding-top:14px}
+.more{margin-top:12px;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--rule);border-radius:99px;padding:3px 10px;font-size:13.5px;margin:0 6px 6px 0;background:var(--bg);cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--acc)}
+.chip small{color:var(--mut)}
+.k{font-size:11.5px;font-weight:600;border-radius:4px;padding:1px 5px;background:var(--pan);color:var(--mut);white-space:nowrap}
+.searchbox{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.searchbox input{flex:1 1 280px;max-width:640px;font-size:18px;padding:12px 14px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);min-height:50px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:0 20px;min-height:50px;font-weight:600;cursor:pointer}
+.ghost{background:none;border:1px solid var(--rule);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+.hit{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--rule);font-size:15px}
+.hit a.t{font-variant-numeric:tabular-nums;text-decoration:none;font-size:13.5px;padding-top:2px}
+mark{background:light-dark(#fbd8de,#5b2330);color:inherit;border-radius:2px;padding:0 1px}
+.group{margin:22px 0 6px}
+.group h3{margin:0 0 2px;font-size:19px}
+.group .meta{font-size:13.5px;color:var(--mut);margin-bottom:6px}
+.verse{font:400 17px/1.6 var(--serif);border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin:8px 0}
+.verse sup{font:600 11px var(--sans);color:var(--acc);margin-right:4px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:8px;border-bottom:1.5px solid var(--ink)}
+td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--pan)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nowrap{white-space:nowrap}
+aside.drawer{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(470px,100%);background:var(--bg);border-left:1px solid var(--rule);box-shadow:-12px 0 30px rgb(0 0 0/.14);overflow-y:auto;padding:22px 22px 40px;transform:translateX(105%);transition:transform .22s ease}
+aside.drawer.open{transform:none}
+.x{position:sticky;top:0;float:right;background:var(--bg);border:1px solid var(--rule);border-radius:99px;width:44px;height:44px;cursor:pointer;font-size:20px;line-height:1}
+.vstrip{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0 6px}
+.vstrip button{width:26px;height:26px;border-radius:4px;border:0;background:var(--h0);font-size:11px;cursor:pointer;color:var(--ink)}
+.vstrip button.h3,.vstrip button.h4,.vstrip button.h5{color:#fff}
+.vstrip button.sel{outline:2px solid var(--ink);outline-offset:1px}
+.tline{display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:10px;padding:3px 0;font-size:15.5px;line-height:1.6;content-visibility:auto;contain-intrinsic-size:auto 26px}
+.tline a{text-decoration:none;font-variant-numeric:tabular-nums;font-size:13px;padding-top:3px;color:var(--mut)}
+.tline a:hover{color:var(--acc)}
+.tline .refs{display:block;margin-top:2px}
+.tline.has{background:light-dark(#fdf3f4,#21181a)}
+.dhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.links a{border:1px solid var(--rule);border-radius:8px;padding:8px 12px;text-decoration:none;min-height:40px}
+.cat{border-top:1px solid var(--rule);padding:10px 0}
+.cat summary{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:12px;align-items:center;cursor:pointer;list-style:none}
+.cat summary::-webkit-details-marker{display:none}
+.cat ul{margin:8px 0 4px;padding-left:18px;font-size:14.5px}
+.empty{padding:28px;border:1px dashed var(--rule);border-radius:10px;color:var(--mut);text-align:center}
+.datasec{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:16px}
+.datasec.open{display:flex}
+.datasec>div{background:var(--bg);border-radius:12px;max-width:620px;width:100%;max-height:90vh;overflow:auto;padding:24px}
+pre{background:var(--pan);padding:12px;border-radius:8px;font-size:13.5px;overflow-x:auto}
+.scroll{overflow-x:auto}
+.hide{display:none!important}
+@media(max-width:860px){.mapgrid,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){:root{--cols:25}.bk{grid-template-columns:3.4em minmax(0,1fr)}.row{grid-template-columns:var(--lwm,7em) minmax(0,1fr) auto}.rows{--vw:auto}.dhead{grid-template-columns:minmax(0,1fr)}table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left;flex:none}.stack td.vcell{display:block;text-align:left}.stack td.vcell::before{display:block;margin-bottom:4px}.cat summary{grid-template-columns:minmax(0,1fr) auto}.cat summary .track{display:none}}
+@media(prefers-reduced-motion:reduce){aside.drawer{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Sermon Search</h1>
+        <p class="who">Pastor Terry McGovern, Independent Baptist Church of Anchorage</p>
+        <p class="note" id="note"></p>
+      </div>
+      <button class="databtn" id="databtn" type="button">Data &amp; full archive</button>
+    </div>
+    <nav id="nav" aria-label="Views">
+      <a href="#overview">Overview</a><a href="#search">Search</a><a href="#index">Scripture index</a><a href="#topics">Topics</a><a href="#sermons">Sermons</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+  <div class="filters" id="filters">
+    <label for="f-series">Series <select id="f-series"></select></label>
+    <label for="f-service">Service <select id="f-service"></select></label>
+    <label for="f-year">Year <select id="f-year"></select></label>
+    <div class="kinds" id="kinds" aria-label="Which references count"></div>
+  </div>
+  <main id="main"></main>
+</div>
+<aside class="drawer" id="drawer" aria-label="Chapter detail"></aside>
+<div class="tip" id="tip"></div>
+<section class="datasec" id="datasec" aria-label="Data">
+  <div>
+    <button class="x" id="datax" type="button" aria-label="Close">×</button>
+    <h2>Data</h2>
+    <p id="datainfo" class="sub"></p>
+    <h3>Load the full archive</h3>
+    <p>The builder script crawls the church's message archive, downloads each sermon's YouTube transcript, finds every Bible reference (and, with the KJV text, scripture quoted without a reference) and writes <code>ibca_data.json</code>. Load that file here, or host it next to this page.</p>
+    <pre>pip install youtube-transcript-api yt-dlp
+python ibca_study.py all
+cd site &amp;&amp; python -m http.server 8000</pre>
+    <label class="ghost" for="file" style="display:inline-flex;gap:8px;align-items:center;cursor:pointer">Choose ibca_data.json <input type="file" id="file" accept=".json,application/json" style="max-width:190px"></label>
+    <p id="fileerr" class="sub" style="color:var(--acc)"></p>
+    <h3>How references are counted</h3>
+    <ul class="sub" style="padding-left:18px">
+      <li><b>Main text</b>: the passage the sermon is preached from (church records, series name, or overrides.json).</li>
+      <li><b>Named</b>: the book is said aloud, as in "Mark 7:15" or "first Peter chapter 2 and verse 16".</li>
+      <li><b>From context</b>: "verse 16" or "verse one of chapter 14" while a book and chapter are open.</li>
+      <li><b>Chapter</b>: a whole chapter is named without a verse, as in "John 11".</li>
+      <li><b>Quoted</b>: seven or more words in a row that match the KJV, found by the builder when it has the KJV text.</li>
+    </ul>
+    <p class="sub">Transcripts are YouTube's automatic captions, so a few words and numbers are misheard. Click any time stamp to hear the moment on YouTube.</p>
+  </div>
+</section>
+<script id="ibca-data" type="application/json">null</script>
+<script>
+{
+const BOOKS=[["Genesis","Gen","OT","Law",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,38,18,34,24,20,67,34,35,46,22,35,43,55,32,20,31,29,43,36,30,23,23,57,38,34,34,28,34,31,22,33,26]],["Exodus","Exod","OT","Law",[22,25,22,31,23,30,25,32,35,29,10,51,22,31,27,36,16,27,25,26,36,31,33,18,40,37,21,43,46,38,18,35,23,35,35,38,29,31,43,38]],["Leviticus","Lev","OT","Law",[17,16,17,35,19,30,38,36,24,20,47,8,59,57,33,34,16,30,37,27,24,33,44,23,55,46,34]],["Numbers","Num","OT","Law",[54,34,51,49,31,27,89,26,23,36,35,16,33,45,41,50,13,32,22,29,35,41,30,25,18,65,23,31,40,16,54,42,56,29,34,13]],["Deuteronomy","Deut","OT","Law",[46,37,29,49,33,25,26,20,29,22,32,32,18,29,23,22,20,22,21,20,23,30,25,22,19,19,26,68,29,20,30,52,29,12]],["Joshua","Josh","OT","History",[18,24,17,24,15,27,26,35,27,43,23,24,33,15,63,10,18,28,51,9,45,34,16,33]],["Judges","Judg","OT","History",[36,23,31,24,31,40,25,35,57,18,40,15,25,20,20,31,13,31,30,48,25]],["Ruth","Ruth","OT","History",[22,23,18,22]],["1 Samuel","1 Sam","OT","History",[28,36,21,22,12,21,17,22,27,27,15,25,23,52,35,23,58,30,24,42,15,23,29,22,44,25,12,25,11,31,13]],["2 Samuel","2 Sam","OT","History",[27,32,39,12,25,23,29,18,13,19,27,31,39,33,37,23,29,33,43,26,22,51,39,25]],["1 Kings","1 Kgs","OT","History",[53,46,28,34,18,38,51,66,28,29,43,33,34,31,34,34,24,46,21,43,29,53]],["2 Kings","2 Kgs","OT","History",[18,25,27,44,27,33,20,29,37,36,21,21,25,29,38,20,41,37,37,21,26,20,37,20,30]],["1 Chronicles","1 Chr","OT","History",[54,55,24,43,26,81,40,40,44,14,47,40,14,17,29,43,27,17,19,8,30,19,32,31,31,32,34,21,30]],["2 Chronicles","2 Chr","OT","History",[17,18,17,22,14,42,22,18,31,19,23,16,22,15,19,14,19,34,11,37,20,12,21,27,28,23,9,27,36,27,21,33,25,33,27,23]],["Ezra","Ezra","OT","History",[11,70,13,24,17,22,28,36,15,44]],["Nehemiah","Neh","OT","History",[11,20,32,23,19,19,73,18,38,39,36,47,31]],["Esther","Esth","OT","History",[22,23,15,17,14,14,10,17,32,3]],["Job","Job","OT","Poetry",[22,13,26,21,27,30,21,22,35,22,20,25,28,22,35,22,16,21,29,29,34,30,17,25,6,14,23,28,25,31,40,22,33,37,16,33,24,41,30,24,34,17]],["Psalms","Ps","OT","Poetry",[6,12,8,8,12,10,17,9,20,18,7,8,6,7,5,11,15,50,14,9,13,31,6,10,22,12,14,9,11,12,24,11,22,22,28,12,40,22,13,17,13,11,5,26,17,11,9,14,20,23,19,9,6,7,23,13,11,11,17,12,8,12,11,10,13,20,7,35,36,5,24,20,28,23,10,12,20,72,13,19,16,8,18,12,13,17,7,18,52,17,16,15,5,23,11,13,12,9,9,5,8,28,22,35,45,48,43,13,31,7,10,10,9,8,18,19,2,29,176,7,8,9,4,8,5,6,5,6,8,8,3,18,3,3,21,26,9,8,24,13,10,7,12,15,21,10,20,14,9,6]],["Proverbs","Prov","OT","Poetry",[33,22,35,27,23,35,27,36,18,32,31,28,25,35,33,33,28,24,29,30,31,29,35,34,28,28,27,28,27,33,31]],["Ecclesiastes","Eccl","OT","Poetry",[18,26,22,16,20,12,29,17,18,20,10,14]],["Song of Solomon","Song","OT","Poetry",[17,17,11,16,16,13,13,14]],["Isaiah","Isa","OT","Major Prophets",[31,22,26,6,30,13,25,22,21,34,16,6,22,32,9,14,14,7,25,6,17,25,18,23,12,21,13,29,24,33,9,20,24,17,10,22,38,22,8,31,29,25,28,28,25,13,15,22,26,11,23,15,12,17,13,12,21,14,21,22,11,12,19,12,25,24]],["Jeremiah","Jer","OT","Major Prophets",[19,37,25,31,31,30,34,22,26,25,23,17,27,22,21,21,27,23,15,18,14,30,40,10,38,24,22,17,32,24,40,44,26,22,19,32,21,28,18,16,18,22,13,30,5,28,7,47,39,46,64,34]],["Lamentations","Lam","OT","Major Prophets",[22,22,66,22,22]],["Ezekiel","Ezek","OT","Major Prophets",[28,10,27,17,17,14,27,18,11,22,25,28,23,23,8,63,24,32,14,49,32,31,49,27,17,21,36,26,21,26,18,32,33,31,15,38,28,23,29,49,26,20,27,31,25,24,23,35]],["Daniel","Dan","OT","Major Prophets",[21,49,30,37,31,28,28,27,27,21,45,13]],["Hosea","Hos","OT","Minor Prophets",[11,23,5,19,15,11,16,14,17,15,12,14,16,9]],["Joel","Joel","OT","Minor Prophets",[20,32,21]],["Amos","Amos","OT","Minor Prophets",[15,16,15,13,27,14,17,14,15]],["Obadiah","Obad","OT","Minor Prophets",[21]],["Jonah","Jonah","OT","Minor Prophets",[17,10,10,11]],["Micah","Mic","OT","Minor Prophets",[16,13,12,13,15,16,20]],["Nahum","Nah","OT","Minor Prophets",[15,13,19]],["Habakkuk","Hab","OT","Minor Prophets",[17,20,19]],["Zephaniah","Zeph","OT","Minor Prophets",[18,15,20]],["Haggai","Hag","OT","Minor Prophets",[15,23]],["Zechariah","Zech","OT","Minor Prophets",[21,13,10,14,11,15,14,23,17,12,17,14,9,21]],["Malachi","Mal","OT","Minor Prophets",[14,17,18,6]],["Matthew","Matt","NT","Gospels",[25,23,17,25,48,34,29,34,38,42,30,50,58,36,39,28,27,35,30,34,46,46,39,51,46,75,66,20]],["Mark","Mark","NT","Gospels",[45,28,35,41,43,56,37,38,50,52,33,44,37,72,47,20]],["Luke","Luke","NT","Gospels",[80,52,38,44,39,49,50,56,62,42,54,59,35,35,32,31,37,43,48,47,38,71,56,53]],["John","John","NT","Gospels",[51,25,36,54,47,71,53,59,41,42,57,50,38,31,27,33,26,40,42,31,25]],["Acts","Acts","NT","Acts",[26,47,26,37,42,15,60,40,43,48,30,25,52,28,41,40,34,28,41,38,40,30,35,27,27,32,44,31]],["Romans","Rom","NT","Paul's Epistles",[32,29,31,25,21,23,25,39,33,21,36,21,14,23,33,27]],["1 Corinthians","1 Cor","NT","Paul's Epistles",[31,16,23,21,13,20,40,13,27,33,34,31,13,40,58,24]],["2 Corinthians","2 Cor","NT","Paul's Epistles",[24,17,18,18,21,18,16,24,15,18,33,21,14]],["Galatians","Gal","NT","Paul's Epistles",[24,21,29,31,26,18]],["Ephesians","Eph","NT","Paul's Epistles",[23,22,21,32,33,24]],["Philippians","Phil","NT","Paul's Epistles",[30,30,21,23]],["Colossians","Col","NT","Paul's Epistles",[29,23,25,18]],["1 Thessalonians","1 Thess","NT","Paul's Epistles",[10,20,13,18,28]],["2 Thessalonians","2 Thess","NT","Paul's Epistles",[12,17,18]],["1 Timothy","1 Tim","NT","Paul's Epistles",[20,15,16,16,25,21]],["2 Timothy","2 Tim","NT","Paul's Epistles",[18,26,17,22]],["Titus","Titus","NT","Paul's Epistles",[16,15,15]],["Philemon","Phlm","NT","Paul's Epistles",[25]],["Hebrews","Heb","NT","General Epistles",[14,18,19,16,14,20,28,13,28,39,40,29,25]],["James","Jas","NT","General Epistles",[27,26,18,17,20]],["1 Peter","1 Pet","NT","General Epistles",[25,25,22,19,14]],["2 Peter","2 Pet","NT","General Epistles",[21,22,18]],["1 John","1 John","NT","General Epistles",[10,29,24,21,21]],["2 John","2 John","NT","General Epistles",[13]],["3 John","3 John","NT","General Epistles",[14]],["Jude","Jude","NT","General Epistles",[25]],["Revelation","Rev","NT","Prophecy",[20,29,22,11,14,17,17,13,21,11,19,17,18,20,8,21,18,24,21,15,27,21]]];
+const SECTIONS=["Law","History","Poetry","Major Prophets","Minor Prophets","Gospels","Acts","Paul's Epistles","General Epistles","Prophecy"];
+const KINDS=[["p","Main text"],["c","Named"],["x","From context"],["h","Chapter"],["q","Quoted"]];
+const KLABEL=Object.fromEntries(KINDS);
+const CH_TOTAL=1189,V_TOTAL=31102;
+const $=s=>document.querySelector(s);
+const escT=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("en-US");
+const pct=(a,b)=>b?(100*a/b<1&&a?(100*a/b).toFixed(2):(100*a/b).toFixed(1))+"%":"0%";
+const ts=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const refStr=(b,c,v,ve)=>BOOKS[b][0]+" "+c+(v?":"+v+(ve&&ve!==v?"–"+ve:""):"");
+const yt=(s,t)=>s.yt?`https://www.youtube.com/watch?v=${encodeURIComponent(s.yt)}&t=${Math.max(0,Math.floor(t)-2)}s`:(s.page||"#");
+const heat=n=>n<=0?"":n<=1?"h1":n<=3?"h2":n<=7?"h3":n<=15?"h4":"h5";
+const plural=(n,w)=>fmt(n)+" "+w+(n===1?"":"s");
+
+let DATA={meta:{},sermons:[],kjv:{}},BYID=new Map(),cache={};
+const state={view:"overview",series:"",service:"",year:"",kinds:{p:1,c:1,x:1,h:1,q:1},sermon:null,q:"",topic:null,ibook:"",isort:"canon",slist:"",chap:null,vsel:0,showAll:false};
+
+/* ---------- aliases for typed references ---------- */
+const ALIAS=new Map();
+const nk=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+BOOKS.forEach((b,i)=>{ALIAS.set(nk(b[0]),i);ALIAS.set(nk(b[1]),i)});
+[["psalm",18],["ps",18],["psa",18],["song",21],["songofsongs",21],["canticles",21],["revelations",65],["rev",65],["jn",42],["mk",40],["mt",39],["lk",41],["phil",49],["phlm",56],["philem",56],["jas",58],["jude",64],["judg",6],["ex",1],["exo",1],["dt",4],["deut",4],["eccl",20],["ecc",20],["qoh",20],["prov",19],["acts",43],["ezek",25],["zech",37],["zeph",35],["hab",34],["obad",30]].forEach(([a,i])=>ALIAS.set(a,i));
+function parseRef(q){
+  let s=q.toLowerCase().replace(/\./g," ").replace(/\s+/g," ").trim();
+  s=s.replace(/^(first|1st|i)\s+/,"1 ").replace(/^(second|2nd|ii)\s+/,"2 ").replace(/^(third|3rd|iii)\s+/,"3 ");
+  const m=s.match(/^([123])?\s*([a-z][a-z ]*?)\s*(?:(\d{1,3})(?:\s*[:]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?)?$/);
+  if(!m)return null;
+  const key=(m[1]||"")+nk(m[2]);
+  let bi=ALIAS.has(key)?ALIAS.get(key):-1;
+  if(bi<0&&m[3]&&key.length>=3){for(const [a,i] of ALIAS){if(a.startsWith(key)){bi=i;break}}}
+  if(bi<0)return null;
+  if(!m[3]&&!(nk(BOOKS[bi][0])===key||["psalm","psalms","song","songofsongs","revelations"].includes(key)))return null;
+  const vc=BOOKS[bi][4];let ch=m[3]?+m[3]:0,v=m[4]?+m[4]:0,ve=m[5]?+m[5]:v;
+  if(vc.length===1&&ch&&!v){v=ch;ve=ch;ch=1}
+  if(ch&&(ch>vc.length))return null;
+  if(v&&v>vc[ch-1])return null;
+  return{bi,ch,v,ve:Math.max(ve,v)};
+}
+
+/* ---------- data ---------- */
+function load(d){
+  DATA=d;DATA.kjv=DATA.kjv||{};BYID=new Map(DATA.sermons.map(s=>[s.id,s]));cache={};
+  const m=DATA.meta||{};
+  $("#note").textContent=m.note||`${plural(DATA.sermons.length,"sermon")}${m.generated?", built "+m.generated:""}`;
+  const opt=(id,vals,all)=>{$(id).innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option>${esc(v)}</option>`).join("")};
+  const uniq=f=>[...new Set(DATA.sermons.map(f).filter(Boolean))].sort();
+  opt("#f-series",uniq(s=>s.series),"All series");
+  opt("#f-service",uniq(s=>s.service),"All services");
+  opt("#f-year",uniq(s=>(s.date||"").slice(0,4)).reverse(),"All years");
+  state.series=state.service=state.year="";state.sermon=null;
+  $("#kinds").innerHTML=KINDS.filter(([k])=>k!=="q"||m.quoteDetection).map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${state.kinds[k]?"checked":""}> ${l}</label>`).join("");
+  $("#datainfo").textContent=`This copy holds ${plural(DATA.sermons.length,"sermon")}${m.speakerFilter?" ("+m.speakerFilter+")":""}${m.generated?", built "+m.generated:""}. ${m.quoteDetection?"Quoted scripture was detected against the KJV.":"Quoted-scripture detection and verse text appear when the builder runs with the KJV text."}`;
+  render();
+}
+function list(){
+  return DATA.sermons.filter(s=>(!state.series||s.series===state.series)&&(!state.service||s.service===state.service)&&(!state.year||(s.date||"").startsWith(state.year)));
+}
+function agg(){
+  const key=[state.series,state.service,state.year,Object.values(state.kinds).join("")].join("|");
+  if(cache.key===key)return cache.v;
+  const ss=list(),ch=new Map(),vs=new Map(),bk=Array(66).fill(0),bkS=BOOKS.map(()=>new Set());let n=0;
+  for(const s of ss)for(const r of s.refs){
+    if(!state.kinds[r[5]])continue;n++;
+    const k=r[1]+"."+r[2];let e=ch.get(k);if(!e)ch.set(k,e={n:0,s:new Set()});e.n++;e.s.add(s.id);bk[r[1]]++;bkS[r[1]].add(s.id);
+    if(r[3])for(let v=r[3];v<=r[4];v++){const kv=k+"."+v;let f=vs.get(kv);if(!f)vs.set(kv,f={n:0,s:new Set()});f.n++;f.s.add(s.id)}
+  }
+  const secs=SECTIONS.map(name=>{let ct=0,cc=0,vt=0,vc=0;BOOKS.forEach((b,i)=>{if(b[3]!==name)return;b[4].forEach((nv,j)=>{ct++;vt+=nv;if(ch.has(i+"."+(j+1)))cc++;for(let v=1;v<=nv;v++)if(vs.has(i+"."+(j+1)+"."+v))vc++})});return{name,ct,cc,vt,vc}});
+  const v={ss,ch,vs,bk,bkS,n,secs,books:bk.filter(x=>x).length,secs2:0};
+  cache={key,v};return v;
+}
+
+/* ---------- views ---------- */
+function render(){
+  document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+state.view));
+  const f={overview,search,index,topics,sermons}[state.view]||overview;
+  $("#main").innerHTML=f();
+  after();
+}
+function figs(a){
+  const mins=a.ss.reduce((t,s)=>t+(s.dur||0),0)/60;
+  const items=[[fmt(a.ss.length),"sermons"],[mins>=120?(mins/60).toFixed(1):Math.round(mins),mins>=120?"hours preached":"minutes preached"],[fmt(a.n),"scripture references"],[fmt(a.vs.size),`verses (${pct(a.vs.size,V_TOTAL)} of 31,102)`],[fmt(a.ch.size),`chapters (${pct(a.ch.size,CH_TOTAL)} of 1,189)`],[fmt(a.books),"of 66 books"]];
+  return `<div class="figs">${items.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("")}</div>`;
+}
+function bookRows(from,to,a){
+  let h="";
+  for(let i=from;i<to;i++){
+    const b=BOOKS[i];
+    h+=`<div class="bk"><span title="${esc(b[0])}">${esc(b[1])}</span><div class="cells">${b[4].map((_,j)=>{const e=a.ch.get(i+"."+(j+1));return`<b data-k="${i}.${j+1}" class="${e?heat(e.n):""}${state.chap===i+"."+(j+1)?" sel":""}"></b>`}).join("")}</div></div>`;
+  }
+  return h;
+}
+function bars(rows,max,lw){
+  return `<div class="rows"${lw?` style="--lw:${lw};--lwm:${lw}"`:""}>${rows.map(r=>`<button class="row" type="button" ${r.attr||""}><span class="lab" title="${esc(r.label)}">${esc(r.label)}</span><span class="track"><i style="width:${Math.max(2,100*r.n/max)}%"></i></span><span class="val">${r.val}</span></button>`).join("")}</div>`;
+}
+function overview(){
+  const a=agg();
+  if(!a.ss.length)return `<div class="empty">No sermons match these filters.</div>`;
+  const top=[...a.ch.entries()].sort((x,y)=>y[1].n-x[1].n)[0];
+  const tb=top?top[0].split("."):null;
+  let h=`<h2>${plural(a.ss.length,"sermon")} ${a.ss.length===1?"touches":"touch"} ${fmt(a.ch.size)} of the Bible's 1,189 chapters, across ${a.books} ${a.books===1?"book":"books"}</h2>
+  <p class="sub">${tb?`Most referenced: <a href="#" data-chap="${top[0]}">${esc(refStr(+tb[0],+tb[1]))}</a>, ${plural(top[1].n,"mention")}. `:""}Every square is one chapter; darker means more references. Click a chapter for its verses, quotes and the moments it was preached.</p>
+  ${figs(a)}
+  <div class="mapgrid"><div><p class="test">Old Testament</p>${bookRows(0,39,a)}</div>
+  <div><p class="test">New Testament</p>${bookRows(39,66,a)}
+  <div class="legend"><span><i style="background:var(--h0)"></i>none</span><span><i style="background:var(--h1)"></i>1</span><span><i style="background:var(--h2)"></i>2–3</span><span><i style="background:var(--h3)"></i>4–7</span><span><i style="background:var(--h4)"></i>8–15</span><span><i style="background:var(--h5)"></i>16+ references</span></div>
+  <h3>Chapters touched, by section</h3>
+  ${bars(a.secs.map(s=>({label:s.name,n:s.cc/s.ct,val:`${pct(s.cc,s.ct)} <small>of ${s.ct}</small>`,attr:`data-sec="${esc(s.name)}"`})),1)}
+  </div></div>`;
+  const tv=[...a.vs.entries()].sort((x,y)=>y[1].s.size-x[1].s.size||y[1].n-x[1].n).slice(0,12);
+  const tbk=a.bk.map((n,i)=>({i,n})).filter(x=>x.n).sort((x,y)=>y.n-x.n).slice(0,12);
+  h+=`<div class="two"><div class="panel"><h3>Most-cited verses</h3>${tv.length?bars(tv.map(([k,e])=>{const p=k.split(".").map(Number);return{label:refStr(p[0],p[1],p[2]),n:e.n,val:`${plural(e.n,"time")}${a.ss.length>1?", "+plural(e.s.size,"sermon"):""}`,attr:`data-chap="${p[0]}.${p[1]}" data-v="${p[2]}"`}}),Math.max(...tv.map(x=>x[1].n))):`<p class="sub">No verse-level references.</p>`}<p class="more"><a href="#index">Full scripture index</a></p></div>
+  <div class="panel"><h3>Most-cited books</h3>${bars(tbk.map(x=>({label:BOOKS[x.i][0],n:x.n,val:`${plural(x.n,"reference")}${a.ss.length>1?", "+plural(a.bkS[x.i].size,"sermon"):""}`,attr:`data-book="${x.i}"`})),tbk[0]?tbk[0].n:1)}</div></div>`;
+  const cats=catAgg(a.ss).slice(0,8);
+  const recent=a.ss.slice(0,6);
+  h+=`<div class="two"><div class="panel"><h3>Leading topics</h3>${bars(cats.map(c=>({label:c.name,n:c.score,val:`${c.score.toFixed(1)} per 1k words`,attr:`data-topic="${esc(c.name)}"`})),cats[0]?cats[0].score:1,"14em")}<p class="more"><a href="#topics">All topics and vocabulary</a></p></div>
+  <div class="panel"><h3>Latest sermons</h3>${sermonTable(recent,true)}<p class="more"><a href="#sermons">All ${plural(a.ss.length,"sermon")}</a></p></div></div>`;
+  return h;
+}
+function catAgg(ss){
+  const m=new Map();
+  for(const s of ss)(s.cats||[]).forEach(([name,score,hits],i)=>{let e=m.get(name);if(!e)m.set(name,e={name,score:0,hits:0,tagged:[]});e.score+=score/ss.length;e.hits+=hits;if(i<4&&score>=1.5)e.tagged.push([s,score])});
+  return [...m.values()].sort((x,y)=>y.score-x.score);
+}
+function sermonTable(ss,compact){
+  if(!ss.length)return `<div class="empty">No sermons match.</div>`;
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Title</th>${compact?"":"<th>Series</th><th>Service</th>"}<th>Main text</th><th class="num">Refs</th></tr></thead><tbody>${ss.map(s=>`<tr class="click" data-sermon="${esc(s.id)}"><td class="nowrap" data-l="Date">${esc(s.date)}</td><td data-l="Title"><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a></td>${compact?"":`<td data-l="Series">${esc(s.series||"–")}</td><td data-l="Service">${esc(s.service||"–")}</td>`}<td data-l="Main text">${esc(s.text||"–")}</td><td class="num" data-l="Refs">${s.refs.filter(r=>state.kinds[r[5]]).length}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+/* ----- search ----- */
+function search(){
+  const q=state.q;
+  let h=`<h2>Search the sermons</h2><p class="sub">Type a reference (Romans 14, 1 Cor 8:9, Psalm 136:23) to find every place it was cited or quoted, or words to search the transcripts. Put a phrase in quotes for an exact match.</p>
+  <form class="searchbox" id="sform"><input id="q" class="field" type="search" value="${esc(q)}" placeholder="Romans 14:13 or &quot;word of God&quot;" autocomplete="off" aria-label="Search"><button class="btn" type="submit">Search</button></form>
+  <div>${["Romans 14","1 Corinthians 8","Luke 1:47",'"word of God"',"liberty conscience","Mary","worship"].map(x=>`<button class="chip" type="button" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+  if(!q)return h;
+  const ref=state.forceWords?null:parseRef(q);
+  return h+(ref?refResults(ref,q):wordResults(q));
+}
+function refResults(r,q){
+  const a=agg(),groups=[];let total=0;
+  for(const s of a.ss){
+    const hits=s.refs.filter(x=>state.kinds[x[5]]&&x[1]===r.bi&&(!r.ch||x[2]===r.ch)&&(!r.v||(x[3]&&x[3]<=r.ve&&x[4]>=r.v)));
+    if(hits.length){groups.push([s,hits]);total+=hits.length}
+  }
+  if(!r.ch&&!groups.length)return wordResults(q);
+  const label=r.ch?refStr(r.bi,r.ch,r.v,r.ve):BOOKS[r.bi][0];
+  let h=`<div class="group"><h3>${esc(label)}: ${plural(total,"reference")} in ${plural(groups.length,"sermon")}</h3><p class="meta">${r.ch?`<a href="#" data-chap="${r.bi}.${r.ch}"${r.v?` data-v="${r.v}"`:""}>Open the chapter</a> · `:""}<a href="#" data-words="${esc(q)}">Search the words “${esc(q)}” instead</a></p>${verseText(r.bi,r.ch,r.v,r.ve)}</div>`;
+  if(!groups.length)return h+`<div class="empty">Not referenced in the sermons shown. Try clearing the filters or searching a whole chapter.</div>`;
+  return h+groups.map(([s,hits])=>`<div class="group"><h3><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a></h3><div class="meta">${esc(s.date)}${s.series?", "+esc(s.series):""}</div>${hits.map(x=>hitRow(s,x[0],`${esc(refStr(x[1],x[2],x[3],x[4]))} <span class="k">${KLABEL[x[5]]}</span>`)).join("")}</div>`).join("");
+}
+function hitRow(s,si,label,re){
+  const seg=s.segs[si]||[0,""];
+  const txt=re?escT(seg[1]).replace(re,"<mark>$&</mark>"):escT(seg[1]);
+  return `<div class="hit"><a class="t" href="${esc(yt(s,seg[0]))}" target="_blank" rel="noopener" title="Play on YouTube">${ts(seg[0])}</a><div>${label?`<div style="font-size:13.5px;margin-bottom:2px">${label}</div>`:""}${txt}</div></div>`;
+}
+function verseText(bi,ch,v,ve){
+  if(!ch||!v)return "";
+  const lines=[];for(let x=v;x<=Math.min(ve,v+20);x++){const t=DATA.kjv[bi+"."+ch+"."+x];if(t)lines.push(`<sup>${x}</sup>${esc(t)} `)}
+  return lines.length?`<div class="verse">${lines.join("")}</div>`:"";
+}
+function wordRegex(q){
+  const phrase=q.match(/^"(.+)"$/);
+  const parts=phrase?[phrase[1]]:q.split(/\s+/).filter(w=>w.length>1);
+  if(!parts.length)return null;
+  const rx=parts.map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/'/g,"['’]?").replace(/\s+/g,"[\\s,]+"));
+  return{each:rx.map(x=>new RegExp("\\b"+x,"i")),all:new RegExp("\\b(?:"+rx.join("|")+")","gi")};
+}
+function wordResults(q){
+  const W=wordRegex(q);if(!W)return "";
+  const a=agg(),groups=[];let total=0;
+  for(const s of a.ss){
+    const hits=[];
+    for(let i=0;i<s.segs.length;i++){
+      const t=s.segs[i][1],t2=t+" "+(s.segs[i+1]?s.segs[i+1][1]:"");
+      if(W.each.every(r=>r.test(t))||(W.each.length>1&&W.each.some(r=>r.test(t))&&W.each.every(r=>r.test(t2))))hits.push(i);
+    }
+    if(hits.length){groups.push([s,hits]);total+=hits.length}
+  }
+  groups.sort((x,y)=>y[1].length-x[1].length);
+  let h=`<div class="group"><h3>“${esc(q)}”: ${plural(total,"passage")} in ${plural(groups.length,"sermon")}</h3></div>`;
+  if(!groups.length)return h+`<div class="empty">No matches. Captions sometimes mishear words, so try a shorter form.</div>`;
+  let shown=0;
+  for(const [s,hits] of groups){
+    if(shown>=400&&!state.showAll)break;
+    const lim=state.showAll?hits:hits.slice(0,25);shown+=lim.length;
+    h+=`<div class="group"><h3><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a></h3><div class="meta">${esc(s.date)}, ${plural(hits.length,"match")}</div>${lim.map(i=>hitRow(s,i,"",W.all)).join("")}${hits.length>lim.length?`<p class="more"><a href="#sermons" data-sermon="${esc(s.id)}" data-sq="${esc(q)}">See all ${hits.length} in this sermon</a></p>`:""}</div>`;
+  }
+  if(shown>=400&&!state.showAll)h+=`<button class="ghost" type="button" id="showall">Show every result</button>`;
+  return h;
+}
+
+/* ----- scripture index ----- */
+function index(){
+  const a=agg();
+  const rows=[...a.ch.entries()].map(([k,e])=>{const [b,c]=k.split(".").map(Number);return{k,b,c,e}}).filter(r=>state.ibook===""||r.b===+state.ibook);
+  rows.sort(state.isort==="most"?(x,y)=>y.e.n-x.e.n||x.b-y.b||x.c-y.c:(x,y)=>x.b-y.b||x.c-y.c);
+  const books=[...new Set([...a.ch.keys()].map(k=>+k.split(".")[0]))].sort((x,y)=>x-y);
+  let h=`<h2>Scripture index</h2><p class="sub">Every chapter referenced, with the verses inside it. ${fmt(a.ch.size)} chapters and ${fmt(a.vs.size)} verses in ${plural(a.ss.length,"sermon")}.</p>
+  <div class="filters" style="border:0;padding-top:0"><label for="ibook">Book <select id="ibook"><option value="">All books</option>${books.map(b=>`<option value="${b}" ${String(b)===state.ibook?"selected":""}>${esc(BOOKS[b][0])}</option>`).join("")}</select></label>
+  <label for="isort">Order <select id="isort"><option value="canon">Bible order</option><option value="most" ${state.isort==="most"?"selected":""}>Most referenced</option></select></label></div>`;
+  if(!rows.length)return h+`<div class="empty">Nothing referenced.</div>`;
+  h+=`<div class="scroll"><table class="stack"><thead><tr><th>Chapter</th><th class="num">Refs</th><th class="num">Sermons</th><th>Verses (times)</th></tr></thead><tbody>`;
+  h+=rows.map(r=>{
+    const vv=[];BOOKS[r.b][4][r.c-1]&&Array.from({length:BOOKS[r.b][4][r.c-1]},(_,i)=>i+1).forEach(v=>{const f=a.vs.get(r.k+"."+v);if(f)vv.push(`<button class="chip" type="button" data-chap="${r.k}" data-v="${v}">${v}${f.n>1?` <small>×${f.n}</small>`:""}</button>`)});
+    return `<tr><td class="nowrap" data-l="Chapter"><a href="#" data-chap="${r.k}">${esc(refStr(r.b,r.c))}</a></td><td class="num" data-l="Refs">${r.e.n}</td><td class="num" data-l="Sermons">${r.e.s.size}</td><td class="vcell" data-l="Verses">${vv.join("")||'<span class="k">chapter only</span>'}</td></tr>`;
+  }).join("");
+  return h+`</tbody></table></div>`;
+}
+
+/* ----- topics ----- */
+function topics(){
+  const a=agg(),cats=catAgg(a.ss);
+  let h=`<h2>Topics</h2><p class="sub">Each sermon is scored against a lexicon of themes (words per 1,000 spoken). A sermon is listed under a topic when it is one of its four strongest themes. Open a topic to see those sermons.</p>`;
+  const max=cats[0]?cats[0].score:1;
+  h+=cats.map(c=>`<details class="cat" ${state.topic===c.name?"open":""} data-cat="${esc(c.name)}"><summary><span>${esc(c.name)}</span><span class="track"><i style="width:${Math.max(2,100*c.score/max)}%"></i></span><span class="val">${plural(c.tagged.length,"sermon")}, ${c.score.toFixed(1)}/1k words</span></summary>${c.tagged.length?`<ul>${c.tagged.sort((x,y)=>y[1]-x[1]).map(([s,sc])=>`<li><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a> <span class="val">${esc(s.date)}, ${sc.toFixed(1)}/1k</span></li>`).join("")}</ul>`:`<p class="sub" style="margin:8px 0">Mentioned, but not a leading theme in any sermon shown.</p>`}</details>`).join("");
+  const words=new Map(),phr=new Map();
+  for(const s of a.ss){(s.topWords||[]).forEach(([w,n])=>words.set(w,(words.get(w)||0)+n));(s.phrases||[]).forEach(([p,n])=>phr.set(p,(phr.get(p)||0)+n))}
+  const tw=[...words].sort((x,y)=>y[1]-x[1]).slice(0,40),tp=[...phr].sort((x,y)=>y[1]-x[1]).slice(0,24);
+  h+=`<div class="two"><div class="panel"><h3>Most-used words</h3>${tw.map(([w,n])=>`<button class="chip" type="button" data-q="${esc(w)}">${esc(w)} <small>${n}</small></button>`).join("")}</div>
+  <div class="panel"><h3>Repeated phrases</h3>${tp.map(([w,n])=>`<button class="chip" type="button" data-q="&quot;${esc(w)}&quot;">${esc(w)} <small>${n}</small></button>`).join("")||'<p class="sub">None repeated.</p>'}</div></div>`;
+  return h;
+}
+
+/* ----- sermons ----- */
+function sermons(){
+  if(state.sermon&&BYID.has(state.sermon))return sermonDetail(BYID.get(state.sermon));
+  const a=agg(),f=state.slist.toLowerCase();
+  const ss=f?a.ss.filter(s=>(s.title+" "+s.series+" "+s.text+" "+s.date).toLowerCase().includes(f)):a.ss;
+  return `<h2>Sermons</h2><p class="sub">${plural(ss.length,"sermon")}, newest first. Open one for its references, topics and full transcript.</p>
+  <input class="field" id="slist" type="search" placeholder="Filter by title, series or text" value="${esc(state.slist)}" style="width:min(420px,100%);margin-bottom:14px" aria-label="Filter sermons">${sermonTable(ss,false)}`;
+}
+function sermonDetail(s){
+  const refs=s.refs.filter(r=>state.kinds[r[5]]),bySeg=new Map();
+  refs.forEach(r=>{if(!bySeg.has(r[0]))bySeg.set(r[0],[]);bySeg.get(r[0]).push(r)});
+  const uniq=new Map();refs.forEach(r=>{const k=refStr(r[1],r[2],r[3],r[4]);if(!uniq.has(k))uniq.set(k,r)});
+  const W=state.sq?wordRegex(state.sq):null;
+  const cats=(s.cats||[]).slice(0,6);
+  return `<p><a href="#sermons" id="back">← All sermons</a></p>
+  <div class="dhead"><div><h2>${esc(s.title)}</h2><p class="sub" style="margin:0">${esc(s.date)}${s.service?", "+esc(s.service):""}${s.series?", series: "+esc(s.series):""}${s.text?`. Text: <b>${esc(s.text)}</b>`:""}</p></div></div>
+  <div class="links">${s.yt?`<a href="https://www.youtube.com/watch?v=${encodeURIComponent(s.yt)}" target="_blank" rel="noopener">Watch on YouTube</a>`:""}${s.audio?`<a href="${esc(s.audio)}" target="_blank" rel="noopener">MP3 audio</a>`:""}${s.page?`<a href="${esc(s.page)}" target="_blank" rel="noopener">Church page</a>`:""}</div>
+  <div class="figs"><div><b>${ts(s.dur||0)}</b><span>length</span></div><div><b>${fmt(s.words||0)}</b><span>words</span></div><div><b>${refs.length}</b><span>references</span></div><div><b>${new Set(refs.map(r=>r[1]+"."+r[2])).size}</b><span>chapters</span></div></div>
+  <div class="two" style="margin-top:0"><div class="panel"><h3>Scripture in this sermon</h3>${[...uniq].map(([k,r])=>`<button class="chip" type="button" data-chap="${r[1]}.${r[2]}" ${r[3]?`data-v="${r[3]}"`:""}>${esc(k)} <small>${KLABEL[r[5]]}</small></button>`).join("")||'<p class="sub">No references found.</p>'}</div>
+  <div class="panel"><h3>Topics</h3>${bars(cats.map(c=>({label:c[0],n:c[1],val:c[1].toFixed(1)+" per 1k words",attr:`data-topic="${esc(c[0])}"`})),cats[0]?cats[0][1]:1,"12.5em")}</div></div>
+  <div class="panel" style="margin-top:34px"><h3>Transcript</h3>
+  <form class="searchbox" id="sqform"><input class="field" id="sq" type="search" value="${esc(state.sq||"")}" placeholder="Find in this sermon" style="font-size:16px;min-height:44px" aria-label="Find in this sermon"></form>
+  ${W?`<p class="sub">${s.segs.filter(x=>W.each.every(r=>r.test(x[1]))).length} matching lines highlighted.</p>`:""}
+  ${s.segs.map(([t,txt],i)=>{const rr=bySeg.get(i);const body=W?escT(txt).replace(W.all,"<mark>$&</mark>"):escT(txt);return `<div class="tline${rr?" has":""}"><a href="${esc(yt(s,t))}" target="_blank" rel="noopener">${ts(t)}</a><div>${body}${rr?`<span class="refs">${rr.map(r=>`<button class="chip" type="button" data-chap="${r[1]}.${r[2]}" ${r[3]?`data-v="${r[3]}"`:""}>${esc(refStr(r[1],r[2],r[3],r[4]))} <small>${KLABEL[r[5]]}</small></button>`).join("")}</span>`:""}</div></div>`}).join("")}</div>`;
+}
+
+/* ----- chapter drawer ----- */
+function openChap(k,v){
+  state.chap=k;state.vsel=v||0;
+  const [b,c]=k.split(".").map(Number),a=agg(),e=a.ch.get(k),nv=BOOKS[b][4][c-1];
+  const ments=[];
+  for(const s of a.ss)for(const r of s.refs)if(state.kinds[r[5]]&&r[1]===b&&r[2]===c&&(!state.vsel||(r[3]&&r[3]<=state.vsel&&r[4]>=state.vsel)))ments.push([s,r]);
+  const strip=Array.from({length:nv},(_,i)=>{const f=a.vs.get(k+"."+(i+1));return `<button type="button" class="${f?heat(f.n):""}${state.vsel===i+1?" sel":""}" data-vv="${i+1}" title="${esc(refStr(b,c,i+1))}${f?": "+plural(f.n,"reference"):""}">${i+1}</button>`}).join("");
+  const touched=[];for(let i=1;i<=nv;i++)if(a.vs.has(k+"."+i)&&DATA.kjv[b+"."+c+"."+i])touched.push(i);
+  const kjv=state.vsel?verseText(b,c,state.vsel,state.vsel):(touched.length?`<div class="verse">${touched.slice(0,12).map(i=>`<sup>${i}</sup>${esc(DATA.kjv[b+"."+c+"."+i])} `).join("")}</div>`:"");
+  const d=$("#drawer");
+  d.innerHTML=`<button class="x" type="button" id="dx" aria-label="Close">×</button>
+  <h2>${esc(refStr(b,c))}</h2><p class="sub" style="margin:0">${e?`${plural(e.n,"reference")} in ${plural(e.s.size,"sermon")}`:"Not referenced in the sermons shown"}. ${nv} verses.</p>
+  <div class="vstrip" aria-label="Verses">${strip}</div>
+  <p class="sub" style="font-size:13.5px">${state.vsel?`Showing verse ${state.vsel}. <a href="#" data-vv="0">Show the whole chapter</a>`:"Tap a verse to narrow the list."}</p>
+  ${kjv}
+  <h3 style="margin-top:18px">Where it comes up</h3>
+  ${ments.length?groupBy(ments).map(([s,rs])=>`<div class="group" style="margin:14px 0 0"><div class="meta"><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a>, ${esc(s.date)}</div>${rs.map(r=>hitRow(s,r[0],`${esc(refStr(r[1],r[2],r[3],r[4]))} <span class="k">${KLABEL[r[5]]}</span>`)).join("")}</div>`).join(""):`<p class="sub">No references${state.vsel?" to this verse":""}.</p>`}
+  <p class="more"><a href="#search" data-q="${esc(refStr(b,c))}">Search ${esc(refStr(b,c))}</a></p>`;
+  d.classList.add("open");d.scrollTop=0;
+  document.querySelectorAll(".cells b.sel").forEach(x=>x.classList.remove("sel"));
+  const cell=document.querySelector(`.cells b[data-k="${k}"]`);if(cell)cell.classList.add("sel");
+}
+function groupBy(ments){const m=new Map();for(const [s,r] of ments){if(!m.has(s))m.set(s,[]);m.get(s).push(r)}return [...m]}
+function closeChap(){$("#drawer").classList.remove("open");state.chap=null;document.querySelectorAll(".cells b.sel").forEach(x=>x.classList.remove("sel"))}
+
+/* ---------- events ---------- */
+function after(){
+  const q=$("#q");if(q&&state.view==="search"&&!state.q)q.focus({preventScroll:true});
+}
+function go(view){if(location.hash!=="#"+view)location.hash=view;else{state.view=view;render()}}
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("[data-chap],[data-sermon],[data-q],[data-words],[data-topic],[data-book],[data-sec],[data-vv],#dx,#back,#showall,.cells b");
+  if(!t)return;
+  if(t.matches(".cells b")){openChap(t.dataset.k);return}
+  if(t.id==="dx"){closeChap();return}
+  if(t.id==="showall"){state.showAll=true;render();return}
+  if(t.id==="back"){ev.preventDefault();state.sermon=null;state.sq="";go("sermons");return}
+  if(t.dataset.vv!==undefined&&state.chap){ev.preventDefault();openChap(state.chap,+t.dataset.vv);return}
+  if(t.dataset.sermon){ev.preventDefault();state.sermon=t.dataset.sermon;state.sq=t.dataset.sq||"";closeChap();go("sermons");scrollTo(0,0);return}
+  if(t.dataset.chap){ev.preventDefault();openChap(t.dataset.chap,+(t.dataset.v||0));return}
+  if(t.dataset.words){ev.preventDefault();state.forceWords=true;render();return}
+  if(t.dataset.q){ev.preventDefault();state.q=t.dataset.q;state.forceWords=false;state.showAll=false;closeChap();go("search");return}
+  if(t.dataset.topic){ev.preventDefault();state.topic=t.dataset.topic;go("topics");return}
+  if(t.dataset.book){ev.preventDefault();state.ibook=t.dataset.book;go("index");return}
+  if(t.dataset.sec){ev.preventDefault();const k=[...agg().ch.keys()].map(k=>+k.split(".")[0]).sort((x,y)=>x-y).find(b=>BOOKS[b][3]===t.dataset.sec);if(k!==undefined){state.ibook=String(k);go("index")}}
+});
+document.addEventListener("submit",ev=>{
+  ev.preventDefault();
+  if(ev.target.id==="sform"){state.q=$("#q").value.trim();state.forceWords=false;state.showAll=false;render()}
+  if(ev.target.id==="sqform"){state.sq=$("#sq").value.trim();render()}
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;
+  if(t.id==="f-series"){state.series=t.value;closeChap();render()}
+  else if(t.id==="f-service"){state.service=t.value;closeChap();render()}
+  else if(t.id==="f-year"){state.year=t.value;closeChap();render()}
+  else if(t.dataset.k){state.kinds[t.dataset.k]=t.checked?1:0;cache={};closeChap();render()}
+  else if(t.id==="ibook"){state.ibook=t.value;render()}
+  else if(t.id==="isort"){state.isort=t.value;render()}
+  else if(t.id==="file"&&t.files[0]){
+    const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.sermons)throw new Error("not an ibca_data.json file");$("#fileerr").textContent="";$("#datasec").classList.remove("open");closeChap();load(d)}catch(e){$("#fileerr").textContent="Could not read that file: "+e.message}};r.readAsText(t.files[0]);
+  }
+});
+document.addEventListener("input",ev=>{if(ev.target.id==="slist"){state.slist=ev.target.value;const pos=ev.target.selectionStart;render();const el=$("#slist");el.focus();el.setSelectionRange(pos,pos)}});
+document.addEventListener("toggle",ev=>{if(ev.target.matches&&ev.target.matches("details.cat")&&ev.target.open)state.topic=ev.target.dataset.cat},true);
+const tip=$("#tip");
+document.addEventListener("pointerover",ev=>{
+  const c=ev.target.closest&&ev.target.closest(".cells b");
+  if(!c||ev.pointerType==="touch"){tip.style.display="none";return}
+  const [b,ch]=c.dataset.k.split(".").map(Number),e=agg().ch.get(c.dataset.k);
+  tip.textContent=`${refStr(b,ch)}: ${e?plural(e.n,"reference")+", "+plural(e.s.size,"sermon"):"not referenced"}`;
+  const r=c.getBoundingClientRect();tip.style.display="block";
+  const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+"px";tip.style.top=(r.top-34)+"px";
+});
+document.addEventListener("pointerout",ev=>{if(ev.target.closest&&ev.target.closest(".cells b"))tip.style.display="none"});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){closeChap();$("#datasec").classList.remove("open")}});
+$("#databtn").onclick=()=>$("#datasec").classList.add("open");
+$("#datax").onclick=()=>$("#datasec").classList.remove("open");
+$("#datasec").onclick=ev=>{if(ev.target.id==="datasec")ev.target.classList.remove("open")};
+function route(){const v=location.hash.slice(1);state.view=["overview","search","index","topics","sermons"].includes(v)?v:"overview";if(state.view!=="sermons")state.sermon=null;render()}
+addEventListener("hashchange",route);
+
+/* ---------- boot ---------- */
+let embedded=null;try{embedded=JSON.parse($("#ibca-data").textContent)}catch(e){}
+const v0=location.hash.slice(1);if(["overview","search","index","topics","sermons"].includes(v0))state.view=v0;
+if(embedded&&embedded.sermons)load(embedded);
+else fetch("ibca_data.json").then(r=>r.json()).then(load).catch(()=>{$("#main").innerHTML=`<div class="empty">No sermon data yet. Use “Data &amp; full archive” to load ibca_data.json.</div>`});
+}
+</script>
+</body>
+</html>
