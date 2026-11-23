@@ -83,6 +83,15 @@ mark{background:light-dark(#fbd8de,#5b2330);color:inherit;border-radius:2px;padd
 .group .meta{font-size:13.5px;color:var(--mut);margin-bottom:6px}
 .verse{font:400 17px/1.6 var(--serif);border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin:8px 0}
 .verse sup{font:600 11px var(--sans);color:var(--acc);margin-right:4px}
+.filters[hidden]{display:none}
+.qjump{margin:2px 0 4px}
+.qsec{margin:34px 0 0;scroll-margin-top:16px}
+.qsec h3{font-size:21px;margin:0;padding-bottom:10px;border-bottom:1.5px solid var(--ink)}
+.quote{margin:0;padding:18px 0 16px;border-bottom:1px solid var(--rule)}
+.quote blockquote{margin:0 0 8px;max-width:62ch;font:400 clamp(19px,2.3vw,22px)/1.45 var(--serif);text-wrap:pretty}
+.quote blockquote::before{content:"\201C"}.quote blockquote::after{content:"\201D"}
+.quote figcaption{font-size:13.5px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.quote figcaption a{text-decoration:none;font-weight:500}.quote figcaption a:hover{text-decoration:underline}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:8px;border-bottom:1.5px solid var(--ink)}
 td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
@@ -129,7 +138,7 @@ pre{background:var(--pan);padding:12px;border-radius:8px;font-size:13.5px;overfl
       </div>
     </div>
     <nav id="nav" aria-label="Views">
-      <a href="#overview">Overview</a><a href="#search">Search</a><a href="#index">Scripture index</a><a href="#topics">Topics</a><a href="#sermons">Sermons</a>
+      <a href="#overview">Overview</a><a href="#search">Search</a><a href="#index">Scripture index</a><a href="#topics">Topics</a><a href="#sermons">Sermons</a><a href="#quotes">Quotes</a>
     </nav>
   </div>
 </header>
@@ -223,7 +232,8 @@ function agg(){
 /* ---------- views ---------- */
 function render(){
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+state.view));
-  const f={overview,search,index,topics,sermons}[state.view]||overview;
+  const f={overview,search,index,topics,sermons,quotes}[state.view]||overview;
+  $("#filters").hidden=state.view==="quotes";
   $("#main").innerHTML=f();
   after();
 }
@@ -379,6 +389,18 @@ function index(){
 }
 
 /* ----- topics ----- */
+/* ----- quotes (quotes.json, bundled by the builder) ----- */
+function quotes(){
+  const Q=DATA.quotes,secs=(Q&&Q.sections||[]).filter(x=>x.quotes&&x.quotes.length);
+  if(!secs.length)return `<h2>Quotes</h2><div class="empty">No quotes in this copy of the data.</div>`;
+  const total=secs.reduce((n,x)=>n+x.quotes.length,0);
+  const one=q=>{const s=BYID.get(q.id);if(!s)return "";const t=q.t||0;
+    const extra=[q.n>1?`said in ${q.n} sermons`:"",q.note||""].filter(Boolean).join(", ");
+    return `<figure class="quote"><blockquote>${esc(q.q.replace(/'/g,"\u2019"))}</blockquote><figcaption><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a><span>${esc(s.date)}</span><a href="${esc(yt(s,t))}" target="_blank" rel="noopener" title="Hear it on YouTube">▶ ${ts(t)}</a>${extra?`<span>${esc(extra)}</span>`:""}</figcaption></figure>`};
+  return `<h2>Quotes</h2><p class="sub">${plural(total,"saying")} from Pastor McGovern. ${esc(Q.intro||"")}</p>
+  <div class="qjump">${secs.map((x,i)=>`<button class="chip" type="button" data-qsec="${i}">${esc(x.title)}</button>`).join("")}</div>
+  ${secs.map((x,i)=>`<section class="qsec" id="qsec-${i}" aria-label="${esc(x.title)}"><h3>${esc(x.title)}</h3>${x.quotes.map(one).join("")}</section>`).join("")}`;
+}
 function topics(){
   const a=agg(),cats=catAgg(a.ss);
   let h=`<h2>Topics</h2><p class="sub">Each sermon is scored against a lexicon of themes (words per 1,000 spoken). A sermon is listed under a topic when it is one of its four strongest themes. Open a topic to see those sermons.</p>`;
@@ -449,8 +471,9 @@ function after(){
 }
 function go(view){if(location.hash!=="#"+view)location.hash=view;else{state.view=view;render()}}
 document.addEventListener("click",ev=>{
-  const t=ev.target.closest("[data-chap],[data-sermon],[data-q],[data-words],[data-topic],[data-book],[data-sec],[data-vv],#dx,#back,#showall,.cells b");
+  const t=ev.target.closest("[data-chap],[data-sermon],[data-q],[data-words],[data-topic],[data-book],[data-sec],[data-vv],[data-qsec],#dx,#back,#showall,.cells b");
   if(!t)return;
+  if(t.dataset.qsec){const el=document.getElementById("qsec-"+t.dataset.qsec);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});return}
   if(t.matches(".cells b")){openChap(t.dataset.k);return}
   if(t.id==="dx"){closeChap();return}
   if(t.id==="showall"){state.showAll=true;render();return}
@@ -491,12 +514,12 @@ document.addEventListener("pointerover",ev=>{
 });
 document.addEventListener("pointerout",ev=>{if(ev.target.closest&&ev.target.closest(".cells b"))tip.style.display="none"});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape")closeChap()});
-function route(){const v=location.hash.slice(1);state.view=["overview","search","index","topics","sermons"].includes(v)?v:"overview";if(state.view!=="sermons")state.sermon=null;render()}
+function route(){const v=location.hash.slice(1);state.view=["overview","search","index","topics","sermons","quotes"].includes(v)?v:"overview";if(state.view!=="sermons")state.sermon=null;render()}
 addEventListener("hashchange",route);
 
 /* ---------- boot ---------- */
 let embedded=null;try{embedded=JSON.parse($("#ibca-data").textContent)}catch(e){}
-const v0=location.hash.slice(1);if(["overview","search","index","topics","sermons"].includes(v0))state.view=v0;
+const v0=location.hash.slice(1);if(["overview","search","index","topics","sermons","quotes"].includes(v0))state.view=v0;
 if(embedded&&embedded.sermons)load(embedded);
 else fetch("ibca_data.json").then(r=>r.json()).then(load).catch(()=>{$("#main").innerHTML=`<div class="empty">Could not load the sermon data. Please reload the page.</div>`});
 }
