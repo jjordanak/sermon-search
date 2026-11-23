@@ -28,8 +28,6 @@ header{background:var(--cover);color:var(--cink)}
 h1{font:600 clamp(30px,4.4vw,46px)/1.05 var(--serif);letter-spacing:-.02em;margin:0;text-wrap:balance}
 .who{color:var(--cmut);margin:6px 0 0;font-size:15px}
 .note{color:var(--cmut);font-size:14px;margin:4px 0 0}
-.databtn{background:transparent;border:1px solid #6d4148;color:var(--cink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
-.databtn:hover{background:var(--cover2)}
 nav{display:flex;gap:4px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
 nav a{flex:none;color:var(--cmut);text-decoration:none;padding:12px 14px 13px;border-radius:8px 8px 0 0;font-weight:500;min-height:44px}
 nav a:hover{color:var(--cink)}
@@ -112,9 +110,6 @@ aside.drawer.open{transform:none}
 .cat summary::-webkit-details-marker{display:none}
 .cat ul{margin:8px 0 4px;padding-left:18px;font-size:14.5px}
 .empty{padding:28px;border:1px dashed var(--rule);border-radius:10px;color:var(--mut);text-align:center}
-.datasec{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:16px}
-.datasec.open{display:flex}
-.datasec>div{background:var(--bg);border-radius:12px;max-width:620px;width:100%;max-height:90vh;overflow:auto;padding:24px}
 pre{background:var(--pan);padding:12px;border-radius:8px;font-size:13.5px;overflow-x:auto}
 .scroll{overflow-x:auto}
 .hide{display:none!important}
@@ -132,7 +127,6 @@ pre{background:var(--pan);padding:12px;border-radius:8px;font-size:13.5px;overfl
         <p class="who">Pastor Terry McGovern, Independent Baptist Church of Anchorage</p>
         <p class="note" id="note"></p>
       </div>
-      <button class="databtn" id="databtn" type="button">Data &amp; full archive</button>
     </div>
     <nav id="nav" aria-label="Views">
       <a href="#overview">Overview</a><a href="#search">Search</a><a href="#index">Scripture index</a><a href="#topics">Topics</a><a href="#sermons">Sermons</a>
@@ -150,29 +144,6 @@ pre{background:var(--pan);padding:12px;border-radius:8px;font-size:13.5px;overfl
 </div>
 <aside class="drawer" id="drawer" aria-label="Chapter detail"></aside>
 <div class="tip" id="tip"></div>
-<section class="datasec" id="datasec" aria-label="Data">
-  <div>
-    <button class="x" id="datax" type="button" aria-label="Close">×</button>
-    <h2>Data</h2>
-    <p id="datainfo" class="sub"></p>
-    <h3>Load the full archive</h3>
-    <p>The builder script crawls the church's message archive, downloads each sermon's YouTube transcript, finds every Bible reference (and, with the KJV text, scripture quoted without a reference) and writes <code>ibca_data.json</code>. Load that file here, or host it next to this page.</p>
-    <pre>pip install youtube-transcript-api yt-dlp
-python ibca_study.py all
-cd site &amp;&amp; python -m http.server 8000</pre>
-    <label class="ghost" for="file" style="display:inline-flex;gap:8px;align-items:center;cursor:pointer">Choose ibca_data.json <input type="file" id="file" accept=".json,application/json" style="max-width:190px"></label>
-    <p id="fileerr" class="sub" style="color:var(--acc)"></p>
-    <h3>How references are counted</h3>
-    <ul class="sub" style="padding-left:18px">
-      <li><b>Main text</b>: the passage the sermon is preached from (church records, series name, or overrides.json).</li>
-      <li><b>Named</b>: the book is said aloud, as in "Mark 7:15" or "first Peter chapter 2 and verse 16".</li>
-      <li><b>From context</b>: "verse 16" or "verse one of chapter 14" while a book and chapter are open.</li>
-      <li><b>Chapter</b>: a whole chapter is named without a verse, as in "John 11".</li>
-      <li><b>Quoted</b>: seven or more words in a row that match the KJV, found by the builder when it has the KJV text.</li>
-    </ul>
-    <p class="sub">Transcripts are YouTube's automatic captions, so a few words and numbers are misheard. Click any time stamp to hear the moment on YouTube.</p>
-  </div>
-</section>
 <script id="ibca-data" type="application/json">null</script>
 <script>
 {
@@ -180,6 +151,7 @@ const BOOKS=[["Genesis","Gen","OT","Law",[31,25,24,26,32,22,24,22,29,32,32,20,18
 const SECTIONS=["Law","History","Poetry","Major Prophets","Minor Prophets","Gospels","Acts","Paul's Epistles","General Epistles","Prophecy"];
 const KINDS=[["p","Main text"],["c","Named"],["x","From context"],["h","Chapter"],["q","Quoted"]];
 const KLABEL=Object.fromEntries(KINDS);
+const KHELP={p:"The passage the sermon is preached from",c:"The book is said aloud, as in \u201cMark 7:15\u201d or \u201cfirst Peter chapter 2 and verse 16\u201d",x:"\u201cverse 16\u201d said while a book and chapter are open",h:"A whole chapter is named without a verse, as in \u201cJohn 11\u201d",q:"Seven or more words in a row that match a KJV verse, said without naming it"};
 const CH_TOTAL=1189,V_TOTAL=31102;
 const $=s=>document.querySelector(s);
 const escT=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -228,8 +200,7 @@ function load(d){
   opt("#f-service",uniq(s=>s.service),"All services");
   opt("#f-year",uniq(s=>(s.date||"").slice(0,4)).reverse(),"All years");
   state.series=state.service=state.year="";state.sermon=null;
-  $("#kinds").innerHTML=KINDS.filter(([k])=>k!=="q"||m.quoteDetection).map(([k,l])=>`<label><input type="checkbox" data-k="${k}" ${state.kinds[k]?"checked":""}> ${l}</label>`).join("");
-  $("#datainfo").textContent=`This copy holds ${plural(DATA.sermons.length,"sermon")}${m.speakerFilter?" ("+m.speakerFilter+")":""}${m.generated?", built "+m.generated:""}. ${m.quoteDetection?"Quoted scripture was detected against the KJV.":"Quoted-scripture detection and verse text appear when the builder runs with the KJV text."}`;
+  $("#kinds").innerHTML=KINDS.filter(([k])=>k!=="q"||m.quoteDetection).map(([k,l])=>`<label title="${esc(KHELP[k]||"")}"><input type="checkbox" data-k="${k}" ${state.kinds[k]?"checked":""}> ${l}</label>`).join("");
   render();
 }
 function list(){
@@ -328,9 +299,9 @@ function refResults(r,q){
   if(!groups.length)return h+`<div class="empty">Not referenced in the sermons shown. Try clearing the filters or searching a whole chapter.</div>`;
   return h+groups.map(([s,hits])=>`<div class="group"><h3><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a></h3><div class="meta">${esc(s.date)}${s.series?", "+esc(s.series):""}</div>${hits.map(x=>hitRow(s,x[0],`${esc(refStr(x[1],x[2],x[3],x[4]))} <span class="k">${KLABEL[x[5]]}</span>`)).join("")}</div>`).join("");
 }
-function hitRow(s,si,label,re){
-  const seg=s.segs[si]||[0,""];
-  const txt=re?escT(seg[1]).replace(re,"<mark>$&</mark>"):escT(seg[1]);
+function hitRow(s,si,label,re,text){
+  const seg=s.segs[si]||[0,""],raw=text||seg[1];
+  const txt=re?escT(raw).replace(re,"<mark>$&</mark>"):escT(raw);
   return `<div class="hit"><a class="t" href="${esc(yt(s,seg[0]))}" target="_blank" rel="noopener" title="Play on YouTube">${ts(seg[0])}</a><div>${label?`<div style="font-size:13.5px;margin-bottom:2px">${label}</div>`:""}${txt}</div></div>`;
 }
 function verseText(bi,ch,v,ve){
@@ -338,32 +309,52 @@ function verseText(bi,ch,v,ve){
   const lines=[];for(let x=v;x<=Math.min(ve,v+20);x++){const t=DATA.kjv[bi+"."+ch+"."+x];if(t)lines.push(`<sup>${x}</sup>${esc(t)} `)}
   return lines.length?`<div class="verse">${lines.join("")}</div>`:"";
 }
+/* Phone keyboards send curly quotes and apostrophes; transcripts have punctuation between words. */
+const SEP="[\\s,.;:!?…\"“”'‘’()\\[\\]/\\-–—]+";
+const normQ=q=>String(q||"").replace(/[“”„‟«»＂]/g,'"').replace(/[‘’‚‛`´]/g,"'").replace(/\s+/g," ").trim();
 function wordRegex(q){
-  const phrase=q.match(/^"(.+)"$/);
-  const parts=phrase?[phrase[1]]:q.split(/\s+/).filter(w=>w.length>1);
+  q=normQ(q);
+  const words=x=>x.split(/[^\p{L}\p{N}']+/u).map(w=>w.replace(/^'+|'+$/g,"")).filter(Boolean);
+  const wx=w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/'/g,"['’]?");
+  // "a phrase", 'a phrase', or a phrase whose closing quote is missing
+  const m=q.match(/^(["'])(.+?)\1?$/);
+  const phrase=m&&!/["]/.test(m[2])&&(m[1]==='"'||/\s/.test(m[2]))?m[2]:null;
+  let parts;
+  if(phrase){const ws=words(phrase);if(!ws.length)return null;parts=[ws.map(wx).join(SEP)]}
+  else parts=words(q.replace(/"/g," ")).filter(w=>w.length>1).map(wx);
   if(!parts.length)return null;
-  const rx=parts.map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/'/g,"['’]?").replace(/\s+/g,"[\\s,]+"));
-  return{each:rx.map(x=>new RegExp("\\b"+x,"i")),all:new RegExp("\\b(?:"+rx.join("|")+")","gi")};
+  return{phrase:!!phrase,label:phrase||q.replace(/"/g,""),
+    each:parts.map(x=>new RegExp("\\b"+x,"i")),all:new RegExp("\\b(?:"+parts.join("|")+")","gi")};
+}
+/* Lines that match. A phrase may run on into the next caption line; separate words may be split
+   across two neighbouring lines. Returns the matching line numbers and which of them run on. */
+function segHits(segs,W){
+  const hits=[],span=new Set();
+  for(let i=0;i<segs.length;i++){
+    const t=segs[i][1],nx=segs[i+1]?segs[i+1][1]:"";
+    if(W.each.every(r=>r.test(t))){hits.push(i);continue}
+    if(!nx)continue;
+    const t2=t+" "+nx;
+    if(W.phrase){const m=W.each[0].exec(t2);if(m&&m.index<t.length){hits.push(i);span.add(i)}}
+    else if(W.each.length>1&&W.each.some(r=>r.test(t))&&W.each.every(r=>r.test(t2)))hits.push(i);
+  }
+  return{hits,span};
 }
 function wordResults(q){
   const W=wordRegex(q);if(!W)return "";
   const a=agg(),groups=[];let total=0;
   for(const s of a.ss){
-    const hits=[];
-    for(let i=0;i<s.segs.length;i++){
-      const t=s.segs[i][1],t2=t+" "+(s.segs[i+1]?s.segs[i+1][1]:"");
-      if(W.each.every(r=>r.test(t))||(W.each.length>1&&W.each.some(r=>r.test(t))&&W.each.every(r=>r.test(t2))))hits.push(i);
-    }
-    if(hits.length){groups.push([s,hits]);total+=hits.length}
+    const {hits,span}=segHits(s.segs,W);
+    if(hits.length){groups.push([s,hits,span]);total+=hits.length}
   }
   groups.sort((x,y)=>y[1].length-x[1].length);
-  let h=`<div class="group"><h3>“${esc(q)}”: ${plural(total,"passage")} in ${plural(groups.length,"sermon")}</h3></div>`;
-  if(!groups.length)return h+`<div class="empty">No matches. Captions sometimes mishear words, so try a shorter form.</div>`;
+  let h=`<div class="group"><h3>“${esc(W.label)}”: ${plural(total,"passage")} in ${plural(groups.length,"sermon")}</h3></div>`;
+  if(!groups.length)return h+`<div class="empty">No matches. Transcripts are machine-made and sometimes mishear a word, so try fewer or shorter words.</div>`;
   let shown=0;
-  for(const [s,hits] of groups){
+  for(const [s,hits,span] of groups){
     if(shown>=400&&!state.showAll)break;
     const lim=state.showAll?hits:hits.slice(0,25);shown+=lim.length;
-    h+=`<div class="group"><h3><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a></h3><div class="meta">${esc(s.date)}, ${plural(hits.length,"match")}</div>${lim.map(i=>hitRow(s,i,"",W.all)).join("")}${hits.length>lim.length?`<p class="more"><a href="#sermons" data-sermon="${esc(s.id)}" data-sq="${esc(q)}">See all ${hits.length} in this sermon</a></p>`:""}</div>`;
+    h+=`<div class="group"><h3><a href="#sermons" data-sermon="${esc(s.id)}">${esc(s.title)}</a></h3><div class="meta">${esc(s.date)}, ${plural(hits.length,"match")}</div>${lim.map(i=>hitRow(s,i,"",W.all,span.has(i)?s.segs[i][1]+" "+s.segs[i+1][1]:null)).join("")}${hits.length>lim.length?`<p class="more"><a href="#sermons" data-sermon="${esc(s.id)}" data-sq="${esc(q)}">See all ${hits.length} in this sermon</a></p>`:""}</div>`;
   }
   if(shown>=400&&!state.showAll)h+=`<button class="ghost" type="button" id="showall">Show every result</button>`;
   return h;
@@ -423,7 +414,7 @@ function sermonDetail(s){
   <div class="panel"><h3>Topics</h3>${bars(cats.map(c=>({label:c[0],n:c[1],val:c[1].toFixed(1)+" per 1k words",attr:`data-topic="${esc(c[0])}"`})),cats[0]?cats[0][1]:1,"12.5em")}</div></div>
   <div class="panel" style="margin-top:34px"><h3>Transcript</h3>
   <form class="searchbox" id="sqform"><input class="field" id="sq" type="search" value="${esc(state.sq||"")}" placeholder="Find in this sermon" style="font-size:16px;min-height:44px" aria-label="Find in this sermon"></form>
-  ${W?`<p class="sub">${s.segs.filter(x=>W.each.every(r=>r.test(x[1]))).length} matching lines highlighted.</p>`:""}
+  ${W?`<p class="sub">${plural(segHits(s.segs,W).hits.length,"matching line")} highlighted.</p>`:""}
   ${s.segs.map(([t,txt],i)=>{const rr=bySeg.get(i);const body=W?escT(txt).replace(W.all,"<mark>$&</mark>"):escT(txt);return `<div class="tline${rr?" has":""}"><a href="${esc(yt(s,t))}" target="_blank" rel="noopener">${ts(t)}</a><div>${body}${rr?`<span class="refs">${rr.map(r=>`<button class="chip" type="button" data-chap="${r[1]}.${r[2]}" ${r[3]?`data-v="${r[3]}"`:""}>${esc(refStr(r[1],r[2],r[3],r[4]))} <small>${KLABEL[r[5]]}</small></button>`).join("")}</span>`:""}</div></div>`}).join("")}</div>`;
 }
 
@@ -486,9 +477,6 @@ document.addEventListener("change",ev=>{
   else if(t.dataset.k){state.kinds[t.dataset.k]=t.checked?1:0;cache={};closeChap();render()}
   else if(t.id==="ibook"){state.ibook=t.value;render()}
   else if(t.id==="isort"){state.isort=t.value;render()}
-  else if(t.id==="file"&&t.files[0]){
-    const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.sermons)throw new Error("not an ibca_data.json file");$("#fileerr").textContent="";$("#datasec").classList.remove("open");closeChap();load(d)}catch(e){$("#fileerr").textContent="Could not read that file: "+e.message}};r.readAsText(t.files[0]);
-  }
 });
 document.addEventListener("input",ev=>{if(ev.target.id==="slist"){state.slist=ev.target.value;const pos=ev.target.selectionStart;render();const el=$("#slist");el.focus();el.setSelectionRange(pos,pos)}});
 document.addEventListener("toggle",ev=>{if(ev.target.matches&&ev.target.matches("details.cat")&&ev.target.open)state.topic=ev.target.dataset.cat},true);
@@ -502,10 +490,7 @@ document.addEventListener("pointerover",ev=>{
   const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+"px";tip.style.top=(r.top-34)+"px";
 });
 document.addEventListener("pointerout",ev=>{if(ev.target.closest&&ev.target.closest(".cells b"))tip.style.display="none"});
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){closeChap();$("#datasec").classList.remove("open")}});
-$("#databtn").onclick=()=>$("#datasec").classList.add("open");
-$("#datax").onclick=()=>$("#datasec").classList.remove("open");
-$("#datasec").onclick=ev=>{if(ev.target.id==="datasec")ev.target.classList.remove("open")};
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape")closeChap()});
 function route(){const v=location.hash.slice(1);state.view=["overview","search","index","topics","sermons"].includes(v)?v:"overview";if(state.view!=="sermons")state.sermon=null;render()}
 addEventListener("hashchange",route);
 
@@ -513,7 +498,7 @@ addEventListener("hashchange",route);
 let embedded=null;try{embedded=JSON.parse($("#ibca-data").textContent)}catch(e){}
 const v0=location.hash.slice(1);if(["overview","search","index","topics","sermons"].includes(v0))state.view=v0;
 if(embedded&&embedded.sermons)load(embedded);
-else fetch("ibca_data.json").then(r=>r.json()).then(load).catch(()=>{$("#main").innerHTML=`<div class="empty">No sermon data yet. Use “Data &amp; full archive” to load ibca_data.json.</div>`});
+else fetch("ibca_data.json").then(r=>r.json()).then(load).catch(()=>{$("#main").innerHTML=`<div class="empty">Could not load the sermon data. Please reload the page.</div>`});
 }
 </script>
 </body>
